@@ -1,20 +1,20 @@
-.DS_Store
-# SwiftPM / Xcode
-.build/
-.swiftpm/
-DerivedData/
-*.xcodeproj
-xcuserdata/
-# Android (Gradle)
 .gradle/
-build/
 .kotlin/
-local.properties
-.cxx/
-# Python bytecode from the scripts/sentry checks
-__pycache__/
-*.pyc
+build/
+*.log
 
-Desktop/OpenCineDesktop.xcodeproj/
-Desktop/build/
-.superpowers/
+# never published
+*.pdf
+local.properties
+*.apk
+*.ipa
+*.p12
+*.mobileprovision
+*.keystore
+docs/screenshots/
+ios/SparkProbe/
+PLAN.md
+.claude/
+**/.build/
+__pycache__/
+

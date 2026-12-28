@@ -1,3 +1,21 @@
+OpenSparkCine
+Created by cineMAGOWSKI.
+
+Built on OpenCine by Erik Sutton (https://github.com/erik-sutton95/OpenCine); behaviour of the
+preview assists follows OpenPocketCine (https://github.com/erik-sutton95/OpenPocketCine).
+Both are licensed under the Apache License 2.0 (see LICENSE).
+
+Contributors by GitHub login, read on 2026-12-22:
+  OpenCine:       erik-sutton95, p-janik, 0047ol
+  OpenPocketCine: erik-sutton95, p-janik, muhammedaksam, Mattufia, KonradIT, 0047ol, pingyen-captain
+  Automated:      dependabot[bot], github-actions[bot]
+
+Third-party resources are listed in THIRD-PARTY-NOTICES.md.
+Not affiliated with or endorsed by Pixboom. Names are used for identification only.
+
+The NOTICE files of OpenCine and OpenPocketCine follow, unchanged.
+
+===== OpenCine NOTICE =====
 OpenCine
 Copyright 2026 Erik Sutton and OpenCine contributors
 
@@ -107,3 +125,33 @@ Harness (HarnessEngine, HarnessComposition, HarnessTests; developer-only)
 Developer test harness only; it contains no third-party code. It is not affiliated with,
 endorsed by, or supported by DJI, Nikon or Insta360. "DJI", "Osmo Pocket", "Nikon", "Insta360"
 and "Luna" identify compatible cameras and are trademarks of their respective owners.
+
+===== OpenPocketCine NOTICE =====
+
+OpenPocketCine
+Copyright 2026 Erik Sutton and OpenPocketCine contributors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+Third-party software distributed with this product is listed in THIRD-PARTY-NOTICES.md.
+The portable .cube parser (`CubeLUT`, now in OpenCineCore's OpenCineMedia) is adapted from
+OpenZCine (Apache 2.0).
+
+Bundled UI typefaces (SIL Open Font License 1.1; copies in
+OpenCine `Sources/MonitorUI/Resources/Fonts/` and `Android/monitor-ui/src/main/assets/`):
+- Sora, Copyright 2019 The Sora Project Authors (https://github.com/sora-xor/sora-font)
+
+Bundled HUD icons from Lucide (ISC; Feather-derived glyphs also MIT; copies in
+OpenCine Sources/MonitorUI/Resources/Icons/lucide/ and
+OpenCine Android/monitor-ui/src/main/assets/icons/lucide/):
+- Lucide, Copyright 2026 Lucide Icons and Contributors
+  (https://github.com/lucide-icons/lucide)
+
+Custom View Assist glyphs extracted from the approved Field Monitor design include
+Tabler-derived paths (MIT; LICENSE-Tabler.txt in the shared assist icon folders):
+- Copyright (c) 2020-2026 Paweł Kuna (https://github.com/tabler/tabler-icons)
+
+This project is not affiliated with or endorsed by SZ DJI Technology Co., Ltd.
+"DJI", "Osmo", "Osmo Pocket", and "Mimo" are trademarks of SZ DJI Technology Co., Ltd.,
+used for identification only.
+No DJI SDK or proprietary DJI documentation is included in, distributed with, or required
+by this project.

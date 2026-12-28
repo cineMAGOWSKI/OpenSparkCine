@@ -1,0 +1,410 @@
+{
+ "activeMode": "live",
+ "cameraId": "M",
+ "cameraSn": "UNKNOWN",
+ "cameraTransitionBusy": false,
+ "cameraTransitionState": 0,
+ "cameraZoomed": false,
+ "canAdjustParams": true,
+ "capture": 0,
+ "exitBufferDisabled": false,
+ "exitBufferDisabledReason": "",
+ "fps": 120,
+ "gain": 400,
+ "halfHeld": false,
+ "info": {
+  "cameraSn": "UNKNOWN",
+  "reel": "M0001 C147"
+ },
+ "isRecording": false,
+ "lastCommand": {},
+ "outputFormat": "1920x1080@60Hz",
+ "outputPorts": "off",
+ "playback": {
+  "currentFrames": 0,
+  "direction": "forward",
+  "fileCount": 1,
+  "files": [
+   {
+    "duration": "43.292s",
+    "durationSeconds": 43.291666666666664,
+    "ei": "400",
+    "fileSize": "39.24GB",
+    "fileSizeBytes": 42131869696,
+    "fps": "120",
+    "index": 0,
+    "iso": "400",
+    "name": "M0001C136_261222_071807GD_SPARK.pxbc",
+    "recordTime": "20261222 07:18:07",
+    "resolution": "4608x3072",
+    "shutter": "180 (1/240=4163us)",
+    "totalFrames": 5195,
+    "whiteBalance": "5500K+00.0CC"
+   }
+  ],
+  "percent": 0,
+  "selectedFile": "M0001C136_261222_071807GD_SPARK.pxbc",
+  "speed": 1,
+  "state": "stopped",
+  "totalFrames": 0
+ },
+ "playbackFrameGeneration": 0,
+ "playbackPercent": 0,
+ "playbackSeekGeneration": 0,
+ "preview": true,
+ "quickParams": {
+  "fps": {
+   "currentIndex": 4,
+   "items": [
+    {
+     "disabled": false,
+     "index": 0,
+     "label": "24"
+    },
+    {
+     "disabled": false,
+     "index": 1,
+     "label": "30"
+    },
+    {
+     "disabled": false,
+     "index": 2,
+     "label": "50"
+    },
+    {
+     "disabled": false,
+     "index": 3,
+     "label": "60"
+    },
+    {
+     "disabled": false,
+     "index": 4,
+     "label": "120"
+    },
+    {
+     "disabled": false,
+     "index": 5,
+     "label": "240"
+    },
+    {
+     "disabled": false,
+     "index": 6,
+     "label": "480"
+    },
+    {
+     "disabled": false,
+     "index": 7,
+     "label": "500"
+    },
+    {
+     "disabled": false,
+     "index": 8,
+     "label": "600"
+    },
+    {
+     "disabled": false,
+     "index": 9,
+     "label": "670"
+    }
+   ],
+   "value": "120"
+  },
+  "iris": {
+   "currentIndex": 0,
+   "enabled": true,
+   "items": [
+    {
+     "index": 0,
+     "label": "1.8"
+    },
+    {
+     "index": 1,
+     "label": "2.0"
+    },
+    {
+     "index": 2,
+     "label": "2.2"
+    },
+    {
+     "index": 3,
+     "label": "2.5"
+    },
+    {
+     "index": 4,
+     "label": "2.8"
+    },
+    {
+     "index": 5,
+     "label": "3.2"
+    },
+    {
+     "index": 6,
+     "label": "3.5"
+    },
+    {
+     "index": 7,
+     "label": "4.0"
+    },
+    {
+     "index": 8,
+     "label": "4.5"
+    },
+    {
+     "index": 9,
+     "label": "5.0"
+    },
+    {
+     "index": 10,
+     "label": "5.6"
+    },
+    {
+     "index": 11,
+     "label": "6.3"
+    },
+    {
+     "index": 12,
+     "label": "7.1"
+    },
+    {
+     "index": 13,
+     "label": "8.0"
+    },
+    {
+     "index": 14,
+     "label": "9.0"
+    },
+    {
+     "index": 15,
+     "label": "10"
+    },
+    {
+     "index": 16,
+     "label": "11"
+    },
+    {
+     "index": 17,
+     "label": "13"
+    },
+    {
+     "index": 18,
+     "label": "14"
+    },
+    {
+     "index": 19,
+     "label": "16"
+    }
+   ],
+   "value": "1.8"
+  },
+  "iso": {
+   "currentIndex": 0,
+   "items": [
+    {
+     "index": 0,
+     "label": "400"
+    },
+    {
+     "index": 1,
+     "label": "640"
+    },
+    {
+     "index": 2,
+     "label": "800"
+    },
+    {
+     "index": 3,
+     "label": "1250"
+    },
+    {
+     "index": 4,
+     "label": "1600"
+    }
+   ],
+   "value": "400"
+  },
+  "resolution": {
+   "currentIndex": 0,
+   "items": [
+    {
+     "index": 0,
+     "label": "4.6K 3:2 Open Gate (4608x3072)"
+    },
+    {
+     "index": 1,
+     "label": "4.6K 16:9 (4608x2592)"
+    },
+    {
+     "index": 2,
+     "label": "4K 16:9 (4096x2304)"
+    },
+    {
+     "index": 3,
+     "label": "4K 2:1 (4096x2048)"
+    },
+    {
+     "index": 4,
+     "label": "3.8K 16:9 (3840x2160)"
+    },
+    {
+     "index": 5,
+     "label": "3.3K 6:5 (3328x2790)"
+    },
+    {
+     "index": 6,
+     "label": "3K 1:1 (3072x3072)"
+    },
+    {
+     "index": 7,
+     "label": "2.7K 8:9 (2743x3086)"
+    },
+    {
+     "index": 8,
+     "label": "2K 16:9 S16 (2048x1152)"
+    }
+   ],
+   "value": "4.6K 3:2 Open Gate (4608x3072)"
+  },
+  "shutter": {
+   "currentIndex": 3,
+   "items": [
+    {
+     "index": 0,
+     "label": "30.0°"
+    },
+    {
+     "index": 1,
+     "label": "45.0°"
+    },
+    {
+     "index": 2,
+     "label": "90.0°"
+    },
+    {
+     "index": 3,
+     "label": "180.0°"
+    },
+    {
+     "index": 4,
+     "label": "270.0°"
+    },
+    {
+     "index": 5,
+     "label": "360.0°"
+    }
+   ],
+   "value": "180.0°"
+  },
+  "whiteBalance": {
+   "currentIndex": 6,
+   "items": [
+    {
+     "index": 0,
+     "label": "2500K+00.0CC"
+    },
+    {
+     "index": 1,
+     "label": "3000K+00.0CC"
+    },
+    {
+     "index": 2,
+     "label": "3500K+00.0CC"
+    },
+    {
+     "index": 3,
+     "label": "4000K+00.0CC"
+    },
+    {
+     "index": 4,
+     "label": "4500K+00.0CC"
+    },
+    {
+     "index": 5,
+     "label": "5000K+00.0CC"
+    },
+    {
+     "index": 6,
+     "label": "5500K+00.0CC"
+    },
+    {
+     "index": 7,
+     "label": "6000K+00.0CC"
+    },
+    {
+     "index": 8,
+     "label": "6500K+00.0CC"
+    },
+    {
+     "index": 9,
+     "label": "7000K+00.0CC"
+    },
+    {
+     "index": 10,
+     "label": "7500K+00.0CC"
+    },
+    {
+     "index": 11,
+     "label": "8000K+00.0CC"
+    }
+   ],
+   "value": "5500K+00.0CC"
+  }
+ },
+ "ready": true,
+ "recordLocked": false,
+ "recordMode": "no-pre",
+ "recordProfile": "no-pre",
+ "recordState": "standby",
+ "recording": {
+  "availableCommands": [
+   "start_record"
+  ],
+  "halfHeld": false,
+  "isRecording": false,
+  "locked": false,
+  "mode": "no-pre",
+  "phase": "standby",
+  "preBufferState": "off",
+  "profile": "no-pre",
+  "state": "standby"
+ },
+ "recordingState": "standby",
+ "reel": "M0001 C147",
+ "resolution": 0,
+ "ssd": false,
+ "storage": {
+  "freeGb": 668,
+  "totalGb": 2384
+ },
+ "temperature": 36.3125,
+ "thermal": {
+  "sensor": 36.3125,
+  "soc": 40.984375
+ },
+ "voltage": 15.681249618530273,
+ "webDmaAccepting": true,
+ "webDmaCopyErrors": 0,
+ "webDmaCopyUsLast": 775,
+ "webDmaCopyUsMax": 1598,
+ "webDmaFramesDropped": 0,
+ "webDmaFramesSubmitted": 77,
+ "webDmaPauseDepth": 0,
+ "webJpegEncodeUsLast": 10147,
+ "webJpegEncodeUsMax": 25585,
+ "webJpegPlaybackFrame": 0,
+ "webJpegPlaybackGeneration": 0,
+ "webJpegSequence": 77,
+ "webPreviewEnabled": true,
+ "webPreviewResolution": 480,
+ "webPreviewStatsEnabled": false,
+ "webTotalBytesPerSecond": 144864,
+ "webVideoAdaptiveFpsCap": 65535,
+ "webVideoAdaptiveJpegQuality": 80,
+ "webVideoAdaptiveLevel": 0,
+ "webVideoAdaptiveResolutionScale": 1000,
+ "webVideoBytesPerSecond": 0,
+ "webVideoFps": 24,
+ "webVideoHeight": 480,
+ "webVideoSequence": 77,
+ "webVideoWidth": 854,
+ "whiteBalance": 5500
+}
