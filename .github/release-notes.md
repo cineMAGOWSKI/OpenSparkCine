@@ -11,8 +11,8 @@
 | --- | --- | --- |
 | Android 10+ | `.apk` | Open it on the phone and allow the installation. |
 | Windows | `windows-x64.zip` | Unpack and run `OpenSparkCine.exe`. |
-| Mac | `macos-apple-silicon.dmg` or `macos-intel.dmg` | Drag to Applications. It is not notarized: after the first try, allow it in System Settings, Privacy & Security, "Open Anyway". |
-| iPad, iPhone (iOS 17+), with a Mac | `ios-xcode-project.zip` | Open in Xcode, pick your Apple ID, press Run. [Steps](https://github.com/cineMAGOWSKI/OpenSparkCine/blob/main/ios/README.md). |
-| iPad, iPhone, without a Mac | `ios-unsigned.ipa` | Install with Sideloadly or AltStore. [Steps](https://github.com/cineMAGOWSKI/OpenSparkCine/blob/main/ios/README.md). |
+| Mac | `macos-apple-silicon.dmg` or `macos-intel.dmg` | Drag to Applications. It is not notarized: after the first try, allow it in System Settings, Privacy & Security, "Open Anyway". *Coming shortly.* |
+| iPad, iPhone (iOS 17+), with a Mac | `ios-xcode-project.zip` | Open in Xcode, pick your Apple ID, press Run. [Steps](https://github.com/cineMAGOWSKI/OpenSparkCine/blob/main/ios/README.md). *Coming shortly.* |
+| iPad, iPhone, without a Mac | `ios-unsigned.ipa` | Install with Sideloadly or AltStore. [Steps](https://github.com/cineMAGOWSKI/OpenSparkCine/blob/main/ios/README.md). *Coming shortly.* |
 
 The Mac and iOS builds come straight from the build server and have **not been tried on a device** yet. Camera tested with firmware 1.3.9. Not affiliated with or endorsed by Pixboom.
