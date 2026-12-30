@@ -134,6 +134,7 @@ internal fun renderDemo(folder: String) = runBlocking(Dispatchers.Main) {
     run(40)
     shot("monitor")
     shot("false-color", AssistSettings(falseColor = true))
+    shot("pseudo-log", AssistSettings(pseudoLog = true))
     shot("assists", AssistSettings(guidesOn = true, grid = true, peaking = true, histogram = true))
     // Extra taps to try, "x,y;x,y", each followed by a picture.
     System.getenv("DEMO_TAPS")?.split(";")?.forEachIndexed { index, point ->
@@ -149,7 +150,7 @@ internal fun renderDemo(folder: String) = runBlocking(Dispatchers.Main) {
     shot("media")
     if (empty) {
         model.makeThumbnails()
-        run(5)
+        run(28)
         shot("thumbnails-running")
         val started = System.nanoTime()
         while (model.thumbnailRun != null) run(1)

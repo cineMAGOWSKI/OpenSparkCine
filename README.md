@@ -1,97 +1,91 @@
 <div align="center">
 
-<img src="icon.png" alt="OpenSparkCine app icon" width="96" height="96">
+<img src="icon.png" alt="OpenSparkCine app icon" width="112" height="112">
 
 # OpenSparkCine
 
-**The open field monitor for the Pixboom Spark.**<br>
-Exposure assists, camera control and playback over the camera's own Wi-Fi.<br>
-Free and open source.
+**A free, open source field monitor and remote for the Pixboom Spark.**<br>
+Live view, exposure assists, camera control and playback over the camera's own Wi-Fi.
 
-[![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE) [![Download APK](https://img.shields.io/badge/Download_APK-Android-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/cineMAGOWSKI/OpenSparkCine/releases/latest)
+[![Download](https://img.shields.io/badge/DOWNLOAD-latest_release-2ea44f?style=for-the-badge)](https://github.com/cineMAGOWSKI/OpenSparkCine/releases/latest)
+[![Documentation](https://img.shields.io/badge/DOCS-read-555555?style=for-the-badge)](https://cinemagowski.github.io/OpenSparkCine/)
+[![License](https://img.shields.io/badge/LICENSE-Apache_2.0-1f6feb?style=for-the-badge)](LICENSE)
 
-[Docs](https://cinemagowski.github.io/OpenSparkCine/) · [Releases](https://github.com/cineMAGOWSKI/OpenSparkCine/releases)
-
-<img alt="OpenSparkCine live monitor" src="docs/screens/monitor.jpg" width="820">
+<img alt="OpenSparkCine live monitor" src="docs/screens/monitor.jpg" width="900">
 
 </div>
 
-## Supported camera
+## Pseudo log: see into the shadows
 
-| Camera | Live view | Camera control | Playback | Tested firmware |
-| --- | :---: | :---: | :---: | --- |
-| **Pixboom Spark** | ✅ | ✅ | ✅ | 1.3.9 |
+The Spark sends its preview without a log option or LUT. Pseudo log lifts the shadows, lowers the
+contrast and rolls off the highlights, so dark parts of the frame can be judged. It changes only what
+you see on the monitor, never the recording, and you can set highlights, shadows and black lift.
+
+![The same frame without and with pseudo log](docs/screens/pseudo-log.jpg)
+
+## Media library with thumbnails
+
+The camera serves no thumbnails, so the app makes its own. Press **Make thumbnails** and the camera
+plays each clip for a moment while the app keeps a picture of it: about **one second per clip**
+(103 clips took 86 seconds on a Spark). The pictures stay on your device, so each clip is done once.
+Clips you play yourself get theirs on the way.
+
+![Media library while thumbnails are being made](docs/screens/media.jpg)
+
+## Exposure, focus and framing
+
+| | |
+| :---: | :---: |
+| ![False color](docs/screens/false-color.jpg) | ![Peaking, guides, grid and histogram](docs/screens/assists.jpg) |
+| **False color** with a movable IRE legend | **Peaking**, 2.39:1 guides, grid and histogram |
+
+- **Exposure:** false color, zebras, histogram, pseudo log
+- **Focus and framing:** peaking, grid, aspect guides, crosshair, anamorphic desqueeze, mirror
+- **Camera:** record (also Pre-record and Buffer), resolution, frame rate, shutter, iris, ISO, white balance, Auto WB
+- **Takes:** a STBY/REC timer counting real time, frames or the length of the file
+- **Connection:** the app says when Wi-Fi is off, on the wrong network or the camera is busy
+
+## Download
+
+Everything is on the [releases page](https://github.com/cineMAGOWSKI/OpenSparkCine/releases/latest).
+
+| Device | File | Notes |
+| --- | --- | --- |
+| **Android** 10+ | `.apk` | Signed with a debug key, so the phone asks before installing. |
+| **Windows** | `windows-x64.zip` | Unpack and run `OpenSparkCine.exe`. |
+| **Mac** | `macos-apple-silicon.dmg`, `macos-intel.dmg` | Not notarized and not yet tried on a Mac. Allow it under System Settings, Privacy & Security. |
+| **iPad, iPhone** (iOS 17+) | `ios-unsigned.ipa` | Install with your own Apple ID, [three steps here](ios/README.md). Early state, without the thumbnail button. |
+
+Then join the camera's Wi-Fi (`pixboom-spark` by default). The camera accepts one controlling device
+at a time, so close the browser remote.
 
 > [!WARNING]
-> Camera control is reverse-engineered and can be incomplete. Check that recording starts and
-> stops on the camera body until you trust the link.
-
-## Features
-
-- **Catch exposure before the take.** False color with a movable legend, zebras, peaking, histogram and a pseudo log view.
-- **Frame once.** Grid, aspect guides, crosshair, anamorphic desqueeze and mirror.
-- **Run the camera.** Record (also Pre-record and Buffer), resolution, frame rate, shutter, iris, ISO, white balance and Auto WB.
-- **Know your take.** STBY/REC chip counting real time, frames, or the length of the file.
-- **Review on set.** Browse and play the clips on the camera.
-
-Assists change only what you see, never the recording.
-
-## See it in action
-
-<table>
-  <tr>
-    <td width="50%" valign="top"><img alt="False color" src="docs/screens/false-color.jpg"><br><strong>False color.</strong> With its IRE legend.</td>
-    <td width="50%" valign="top"><img alt="Peaking, guides, grid and histogram" src="docs/screens/assists.jpg"><br><strong>Focus and framing.</strong> Peaking, 2.39:1 guides, grid and histogram.</td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top"><img alt="Media library" src="docs/screens/media.jpg"><br><strong>Media library.</strong> Clips on the camera.</td>
-    <td width="50%" valign="top"><img alt="Clean monitor" src="docs/screens/spoon.jpg"><br><strong>Monitor.</strong> Live view with the camera values.</td>
-  </tr>
-</table>
-
-Screenshots are the Windows build fed by a stand-in camera (`tools/demo-camera.mjs`) with frames from PXBC footage.
-
-## Install
-
-| Platform | How | Notes |
-| --- | --- | --- |
-| **Android** | [APK from Releases](https://github.com/cineMAGOWSKI/OpenSparkCine/releases/latest) | Android 10 or newer. Signed with a debug key. |
-| **Windows** | [ZIP from Releases](https://github.com/cineMAGOWSKI/OpenSparkCine/releases/latest) | Unpack and run. Or build from source with JDK 22 or newer. |
-| **macOS** | [DMG from Releases](https://github.com/cineMAGOWSKI/OpenSparkCine/releases/latest) | Apple silicon and Intel. Not notarized and not yet tried on a Mac. |
-| **iPad and iPhone** | [IPA from Releases](https://github.com/cineMAGOWSKI/OpenSparkCine/releases/latest) | iOS 17 or newer, signed with your own Apple ID. Early state. See [ios/README.md](ios/README.md). |
-
-Join the camera's Wi-Fi first. It accepts one controlling device at a time, so close the browser remote.
+> Unofficial: the camera protocol is reverse engineered and was tested with firmware **1.3.9** only.
+> Check on the camera body that recording starts and stops until you trust the link.
 
 ## Build from source
 
 ```powershell
-.\gradlew.bat :desktop:run
-.\gradlew.bat :android:assembleRelease
+.\gradlew.bat :desktop:run              # Windows or macOS, JDK 22 or newer
+.\gradlew.bat :android:assembleRelease  # needs the Android SDK: tools\install-android-sdk.ps1
 .\gradlew.bat :pixboom:test
 ```
 
-The Android build needs the Android SDK (`tools\install-android-sdk.ps1`).
+For iPad and iPhone see [ios/README.md](ios/README.md).
 
-## Architecture
+| Path | What is there |
+| --- | --- |
+| `pixboom/` | The Spark's web remote protocol and camera session |
+| `ui/` | Screens shared by Windows, macOS and Android |
+| `desktop/`, `android/` | App start and preview rendering |
+| `ios/` | SwiftUI app for iPad and iPhone |
+| `opencine-*/` | OpenCine core, media and monitor UI (commit `61b04db`) |
 
-| Layer | Path | Purpose |
-| --- | --- | --- |
-| Camera protocol | `pixboom/` | Pixboom web remote protocol and camera session |
-| Screens | `ui/` | Shared by Windows and Android |
-| Shells | `desktop/`, `android/` | App start and preview rendering |
-| OpenCine modules | `opencine-*/` | OpenCine core, media and monitor UI (commit `61b04db`) |
-| iOS app | `ios/` | SwiftUI app on OpenCine's MonitorUI |
+## Credits and license
 
-This repository is a fork of OpenCine; OpenCine's own sources stay in its history.
+Created by **cineMAGOWSKI**. Built on [OpenCine](https://github.com/erik-sutton95/OpenCine) by **Erik Sutton**
+and contributors, with preview assists modelled on [OpenPocketCine](https://github.com/erik-sutton95/OpenPocketCine).
+See [NOTICE](NOTICE) and [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). [Apache 2.0](LICENSE).
 
-## Credits
-
-Created by **cineMAGOWSKI**. Built on [OpenCine](https://github.com/erik-sutton95/OpenCine) by **Erik Sutton**;
-this page follows the layout of [OpenPocketCine](https://github.com/erik-sutton95/OpenPocketCine), and the preview
-assists follow its behaviour. Contributors of both projects are listed in [NOTICE](NOTICE).
-
-## License
-
-[Apache 2.0](LICENSE). Third-party licenses are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
-
-Not affiliated with or endorsed by Pixboom. Names are used for identification only.
+Screenshots are the app fed by a stand-in camera (`tools/demo-camera.mjs`) with frames from the
+author's footage. Not affiliated with or endorsed by Pixboom; names are used for identification only.

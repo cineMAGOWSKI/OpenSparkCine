@@ -2,7 +2,7 @@
 // node tools/demo-camera.mjs <folder with live.jpg and clip1.jpg, clip2.jpg…>
 import { createServer } from "node:http";
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const folder = process.argv[2];
@@ -22,14 +22,20 @@ const group = (labels, current) => ({
   items: labels.map((label, index) => ({ index, label })),
 });
 
-const clips = [
-  ["A0001C012", "60", 41.2], ["A0001C011", "120", 20.0], ["A0001C010", "240", 8.4],
-].map(([name, fps, seconds], index) => ({
-  index, name, fps, durationSeconds: seconds, resolution: "4.6K 16:9 (4608x2592)",
-  recordTime: `20261228 1${5 - index}:20:00`, iso: "800", shutter: "180.0°", whiteBalance: "5600K+00.0CC",
-  fileSize: `${(seconds * 0.9).toFixed(2)}GB`, totalFrames: Math.round(seconds * Number(fps)),
-}));
-
+// One clip for every clipN.jpg in the folder, three at least, newest first.
+let count = 3;
+while (existsSync(join(folder, `clip${count + 1}.jpg`))) count++;
+const clips = Array.from({ length: count }, (_, index) => {
+  const fps = ["60", "120", "240", "24"][index % 4];
+  const seconds = [41.2, 20.0, 8.4, 63.5, 12.8, 33.1][index % 6];
+  const name = `A0001C${String(count + 9 - index).padStart(3, "0")}`;
+  return {
+    index, name, fps, durationSeconds: seconds, resolution: "4.6K 16:9 (4608x2592)",
+    recordTime: `20261228 1${5 - Math.floor(index / 6)}:${String(50 - (index % 6) * 7).padStart(2, "0")}:00`,
+    iso: "800", shutter: "180.0°", whiteBalance: "5600K+00.0CC",
+    fileSize: `${(seconds * 0.9).toFixed(2)}GB`, totalFrames: Math.round(seconds * Number(fps)),
+  };
+});
 let mode = "live";
 let selected = -1;
 let playing = false;

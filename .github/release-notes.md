@@ -1,6 +1,6 @@
 ## New in 0.2.5
 
-- **Thumbnails for the whole card:** "Make thumbnails" in Media plays each clip briefly and keeps a picture of it, about a second per clip.
+- **Thumbnails for the whole card:** "Make thumbnails" in Media plays each clip briefly and keeps a picture of it, about a second per clip (Windows, Mac and Android; not yet on iPad and iPhone).
 - **Wi-Fi help:** the connection card says what is wrong (Wi-Fi off, wrong network, camera busy) and offers the next step. On Windows it can join the camera's network.
 - **Android:** the camera's Wi-Fi password is now stored encrypted.
 - The dark shade behind the side buttons and the empty serial number line are gone.
