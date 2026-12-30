@@ -138,9 +138,10 @@ jobs:
             --notes-file notes.md --latest --repo "$GITHUB_REPOSITORY"
           git push origin --delete release-assets
 
-  # Adds the Mac and iOS files to the release as their builds finish.
+  # Adds the Mac and iOS files to the release as their builds finish. A push to build/<version>
+  # does the same for a release that is already out.
   apple:
-    if: ${{ !cancelled() && needs.release.result == 'success' }}
+    if: ${{ !cancelled() && (needs.release.result == 'success' || startsWith(github.ref, 'refs/heads/build/')) }}
     needs: [release, macos, ios]
     runs-on: ubuntu-latest
     steps:
@@ -152,11 +153,16 @@ jobs:
       - name: Add to the release
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
           COMPLETE: ${{ needs.macos.result == 'success' && needs.ios.result == 'success' }}
         run: |
+          version="${GITHUB_REF_NAME#v}"
+          tag="v${version#build/}"
           if [ -z "$(ls -A files 2>/dev/null)" ]; then echo "::notice::No Mac or iOS files were built"; exit 0; fi
-          gh release upload "$GITHUB_REF_NAME" files/* --clobber --repo "$GITHUB_REPOSITORY"
-          gh release view "$GITHUB_REF_NAME" --json body -q .body --repo "$GITHUB_REPOSITORY" > notes.md
+          gh release view "$tag" > /dev/null 2>&1 || { echo "::notice::There is no release $tag yet"; exit 0; }
+          gh release upload "$tag" files/* --clobber
+          gh release view "$tag" --json body -q .body | tr -d '\r' | sed '/^## SHA-256/,$d' > notes.md
           if [ "$COMPLETE" = true ]; then sed -i 's/ \*Coming shortly\.\*//' notes.md; fi
-          { echo; echo '```'; (cd files && sha256sum *); echo '```'; } >> notes.md
-          gh release edit "$GITHUB_REF_NAME" --notes-file notes.md --repo "$GITHUB_REPOSITORY"
+          gh release download "$tag" --dir all
+          { echo "## SHA-256"; echo; echo '```'; (cd all && sha256sum *); echo '```'; } >> notes.md
+          gh release edit "$tag" --notes-file notes.md
