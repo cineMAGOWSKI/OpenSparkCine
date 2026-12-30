@@ -48,7 +48,7 @@ Clips you play yourself get theirs on the way.
 ## Download
 
 Everything is on the [releases page](https://github.com/cineMAGOWSKI/OpenSparkCine/releases/latest).
-The Mac, iPad and iPhone files are being built and will appear there shortly.
+The Mac files and the Xcode project are not there yet; the iPad and iPhone IPA is.
 
 | Device | File | Notes |
 | --- | --- | --- |
