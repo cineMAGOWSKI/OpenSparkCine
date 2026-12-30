@@ -2,6 +2,7 @@ package org.opensparkcine.desktop
 
 // Developer tool: draws the screens against the live camera without opening a window.
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventType
@@ -100,13 +101,16 @@ internal fun renderToFile(path: String, media: Boolean, clicks: List<String>, he
  * clip1.jpg to clip3.jpg; the pictures are written to folder/shots.
  */
 internal fun renderDemo(folder: String) = runBlocking(Dispatchers.Main) {
-    val model = CineViewModel(PixboomClient(host = "127.0.0.5"))
+    val model = CineViewModel(PixboomClient(host = System.getenv("DEMO_HOST") ?: "127.0.0.5"))
     model.thumbnails = ClipThumbnails(File(folder, "thumbnails"))
-    listOf("A0001C012", "A0001C011", "A0001C010").forEachIndexed { index, clip ->
+    val empty = System.getenv("DEMO_NO_THUMBNAILS") != null
+    if (!empty) listOf("A0001C012", "A0001C011", "A0001C010").forEachIndexed { index, clip ->
         model.thumbnails.write(clip, File(folder, "clip${index + 1}.jpg").readBytes())
     }
     model.start()
-    val scene = ImageComposeScene(2732, 1660, Density(2f)) { CineScreen(model) }
+    val scene = ImageComposeScene(2732, 1660, Density(2f)) {
+        CompositionLocalProvider(LocalWifiSettings provides {}, LocalJoinCamera provides {}) { CineScreen(model) }
+    }
     var time = 0L
     suspend fun run(ticks: Int) = repeat(ticks) {
         scene.render(time)
@@ -143,6 +147,19 @@ internal fun renderDemo(folder: String) = runBlocking(Dispatchers.Main) {
     model.setMode(playback = true)
     run(20)
     shot("media")
+    if (empty) {
+        model.makeThumbnails()
+        run(5)
+        shot("thumbnails-running")
+        val started = System.nanoTime()
+        while (model.thumbnailRun != null) run(1)
+        println("thumbnails took ${(System.nanoTime() - started) / 1_000_000} ms, message=${model.message}")
+        shot("thumbnails-done")
+        println("thumbnails run=${model.thumbnailRun} playing=${model.state?.playback?.isPlaying}")
+    }
+    // Leave a real camera on its live view.
+    model.setMode(playback = false)
+    run(10)
     scene.close()
     model.close()
 }

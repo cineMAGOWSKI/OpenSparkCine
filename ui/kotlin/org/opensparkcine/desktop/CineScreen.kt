@@ -3,14 +3,20 @@ package org.opensparkcine.desktop
 // The operator screen is composed from OpenCine `monitor-ui` components and laid out by its
 // Field Monitor geometry. The slot arrangement follows OpenCine's MonitorScreen (Apache-2.0).
 
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.ui.unit.Density
 import androidx.compose.runtime.CompositionLocalProvider
 import com.opencapture.monitorui.settings.MonitorSettingsActionPill
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -59,6 +65,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.opencapture.monitorui.MonitorAppTheme
 import com.opencapture.monitorui.MonitorAspectGuideFrames
@@ -102,6 +109,9 @@ import kotlin.math.abs
 
 /** Opens the platform's reader of the camera Wi-Fi screen; null where there is none (the Windows app). */
 internal val LocalScanWifiQr = staticCompositionLocalOf<(() -> Unit)?> { null }
+
+/** Joins the camera's network by its default name; null where the app cannot. */
+internal val LocalJoinCamera = staticCompositionLocalOf<(() -> Unit)?> { null }
 
 /** Opens the system's Wi-Fi list; null where the app does not offer it. */
 internal val LocalWifiSettings = staticCompositionLocalOf<(() -> Unit)?> { null }
@@ -167,7 +177,6 @@ private fun LiveScreen(model: CineViewModel, width: Float, height: Float) {
 
     Box(Modifier.fillMaxSize()) {
         Picture(model, layout.picture)
-        if (model.assists.sideShade) SideShade(layout, width, clean)
 
         if (!clean) {
             Status(model, layout) { if (!locked) panel = Panel.Parameter(it) }
@@ -262,17 +271,6 @@ private fun LiveHistogram(model: CineViewModel, modifier: Modifier) {
 
 internal fun Modifier.frame(rect: MonitorRect): Modifier =
     offset(rect.x.dp, rect.y.dp).size(rect.width.dp, rect.height.dp)
-
-/** Keeps the side buttons legible over a bright picture. */
-@Composable
-private fun SideShade(layout: MonitorFieldLayout, width: Float, clean: Boolean) {
-    val shade = Color.Black.copy(alpha = .6f)
-    if (!clean) {
-        Box(Modifier.width((layout.lock.x + layout.lock.width + 8f).dp).fillMaxHeight().background(shade))
-    }
-    val from = minOf(layout.record.x, if (clean) layout.display.x else layout.settings.x) - 8f
-    Box(Modifier.offset(from.dp).width((width - from).dp).fillMaxHeight().background(shade))
-}
 
 /** Live picture with the framing assists drawn over it. */
 @Composable
@@ -667,51 +665,105 @@ internal fun PanelAction(text: String, enabled: Boolean, onClick: () -> Unit) {
 }
 @Composable
 internal fun LinkNotice(model: CineViewModel, onSettings: (() -> Unit)? = null, onHide: (() -> Unit)? = null) {
-    val (title, detail) = when (model.link) {
-        LinkStatus.CONNECTING -> "Connecting to camera…" to "Join the Pixboom Spark Wi-Fi network."
-        LinkStatus.DISCONNECTED -> "Camera disconnected" to "Reconnecting automatically."
-        LinkStatus.OCCUPIED -> "Camera in use" to "Another device is controlling the camera."
-        LinkStatus.STOPPED -> "Camera not responding" to "Stopped trying, so the camera is not flooded."
-        LinkStatus.CONTROLLING -> return
-    }
-    Box(Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.Center) {
-        Column(
-            Modifier.widthIn(max = 420.dp).monitorMaterial(MonitorMaterial.Info, RoundedCornerShape(16.dp))
-                .padding(horizontal = 24.dp, vertical = 16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+    LinkCard(model.link, model.wifi, model::retry, onSettings, onHide, model.cameraNetwork)
+}
+
+/**
+ * The card has one size and four buttons in the same places in every state: reconnect, the way
+ * onto the camera's network, the system's Wi-Fi list and the app's settings. Hiding is the cross.
+ */
+@Composable
+internal fun LinkCard(
+    link: LinkStatus,
+    wifi: WifiState,
+    onRetry: () -> Unit,
+    onSettings: (() -> Unit)? = null,
+    onHide: (() -> Unit)? = null,
+    network: String = CAMERA_SSID,
+) {
+    val text = linkText(link, wifi, network) ?: return
+    BoxWithConstraints(Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.Center) {
+        // One margin: around the card's content, under the title and above the buttons. A phone held
+        // sideways is too short for the desktop's, so it gets a smaller one.
+        val compact = maxHeight < 460.dp
+        val margin = if (compact) 20.dp else 32.dp
+        Box(
+            Modifier.widthIn(max = 560.dp).fillMaxWidth()
+                .monitorMaterial(MonitorMaterial.Info, RoundedCornerShape(20.dp)),
         ) {
-            Text(title, color = MonitorPalette.text, style = MonitorTypography.text(18f, FontWeight.SemiBold), textAlign = TextAlign.Center)
-            Text(detail, color = MonitorPalette.muted, style = MonitorTypography.text(13f), textAlign = TextAlign.Center)
-            if (model.link == LinkStatus.OCCUPIED) {
-                MonitorSettingsActionPill("Try again") { model.retry() }
-            } else {
-                Text(
-                    "The camera is probably connected to another device. It accepts one at a time.",
-                    color = MonitorPalette.muted, style = MonitorTypography.text(13f), textAlign = TextAlign.Center,
+            // A line of text carries air above and below its letters, taken off the gaps here.
+            Column(
+                Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+                    .padding(start = margin, top = margin - 4.5.dp, end = margin, bottom = margin),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(text.title, color = MonitorPalette.text, style = MonitorTypography.text(22f, FontWeight.SemiBold), textAlign = TextAlign.Center)
+                Spacer(Modifier.height(margin - 9.dp))
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    listOfNotNull(text.detail, text.hint).forEach {
+                        Text(it, color = MonitorPalette.muted, style = MonitorTypography.text(14f).copy(lineHeight = 22.sp), textAlign = TextAlign.Center)
+                    }
+                }
+                Spacer(Modifier.height(margin - 4.5.dp))
+                val retry = (if (link == LinkStatus.OCCUPIED) "Try again" else "Reconnect") to onRetry
+                ButtonGrid(
+                    listOf(retry) + wifiButtons(network) + listOfNotNull(onSettings?.let { "Settings" to it }),
+                    height = if (compact) 40.dp else 52.dp,
+                    gap = if (compact) 10.dp else 16.dp,
                 )
-                if (model.link == LinkStatus.STOPPED) MonitorSettingsActionPill("Reconnect") { model.retry() }
-                WifiActions()
             }
-            if (onSettings != null || onHide != null) {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    onSettings?.let { MonitorSettingsActionPill("Settings", onClick = it) }
-                    onHide?.let { MonitorSettingsActionPill("Hide", onClick = it) }
+            onHide?.let {
+                // The cross sits on the same margin as everything else.
+                Box(
+                    Modifier.align(Alignment.TopEnd).padding(top = margin - 13.dp, end = margin - 13.dp).size(40.dp)
+                        .clip(CircleShape).clickable(role = Role.Button, onClick = it)
+                        .semantics { contentDescription = "Hide" },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    MonitorIcon(MonitorIcon.X, null, Modifier.size(14.dp), MonitorPalette.muted)
                 }
             }
         }
     }
 }
-
 /** The ways onto the camera's network that this platform offers. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun WifiActions() {
+private fun wifiButtons(network: String): List<Pair<String, () -> Unit>> {
     val scan = LocalScanWifiQr.current
+    val join = LocalJoinCamera.current
     val settings = LocalWifiSettings.current
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)) {
-        scan?.let { MonitorSettingsActionPill("Scan Wi-Fi screen", onClick = it) }
-        settings?.let { MonitorSettingsActionPill("Wi-Fi settings", onClick = it) }
+    return listOfNotNull(
+        scan?.let { "Scan Wi-Fi screen" to it },
+        join?.let { "Join $network" to it },
+        settings?.let { "Wi-Fi settings" to it },
+    )
+}
+
+@Composable
+internal fun WifiActions(network: String) {
+    ButtonGrid(wifiButtons(network), height = 44.dp, gap = 12.dp)
+}
+
+/** Two equal columns; every button has the same height and the gaps are the same both ways. */
+@Composable
+private fun ButtonGrid(buttons: List<Pair<String, () -> Unit>>, height: Dp, gap: Dp) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(gap)) {
+        buttons.chunked(2).forEach { pair ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
+                pair.forEach { (title, onClick) ->
+                    Box(
+                        Modifier.weight(1f).height(height).clip(CircleShape)
+                            .background(MonitorPalette.accent.copy(alpha = 0.16f))
+                            .border(1.dp, MonitorPalette.accent.copy(alpha = 0.5f), CircleShape)
+                            .clickable(role = Role.Button, onClick = onClick),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(title.uppercase(), color = MonitorPalette.accent, style = MonitorTypography.text(12f, FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 12.dp))
+                    }
+                }
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
     }
 }
 @Composable

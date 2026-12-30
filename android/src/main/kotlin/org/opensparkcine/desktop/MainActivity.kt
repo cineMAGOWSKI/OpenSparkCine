@@ -48,11 +48,16 @@ class MainActivity : ComponentActivity() {
         }
         saved.edit()
             .putString("ssid", data.getStringExtra("ssid"))
-            .putString("password", data.getStringExtra("password"))
             .putBoolean("system", false)
             .apply()
+        keepPassword(data.getStringExtra("password").orEmpty())
+        data.getStringExtra("ssid")?.let { model?.cameraNetwork = it }
         leaveWifi()
         joinWifi()
+    }
+
+    private fun keepPassword(password: String) {
+        saved.edit().putString("secret", password.takeIf { it.isNotEmpty() }?.let(::seal)).remove("password").apply()
     }
 
     /**
@@ -92,7 +97,7 @@ class MainActivity : ComponentActivity() {
         saved.getString("ssid", null)?.takeUnless { saved.getBoolean("system", false) }?.let { ssid ->
             runCatching {
                 val specifier = WifiNetworkSpecifier.Builder().setSsid(ssid)
-                saved.getString("password", null)?.takeIf { it.isNotEmpty() }?.let(specifier::setWpa2Passphrase)
+                saved.getString("secret", null)?.let(::open)?.let(specifier::setWpa2Passphrase)
                 request.setNetworkSpecifier(specifier.build())
             }
         }
@@ -142,6 +147,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // Earlier builds kept the password as it was typed.
+        saved.getString("password", null)?.let(::keepPassword)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         setContent {
             Box(Modifier.fillMaxSize().background(Color.Black).windowInsetsPadding(WindowInsets.displayCutout)) {
@@ -172,6 +179,7 @@ class MainActivity : ComponentActivity() {
         ensureWifi()
         model = CineViewModel().also {
             it.rejoinNetwork = ::ensureWifi
+            saved.getString("ssid", null)?.let { name -> it.cameraNetwork = name }
             it.assists = AssistSettings.decode(saved.getString("assists", null))
             it.saveAssists = { text -> saved.edit().putString("assists", text).apply() }
             it.thumbnails = ClipThumbnails(java.io.File(filesDir, "thumbnails"))

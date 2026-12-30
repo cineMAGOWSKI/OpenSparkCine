@@ -40,8 +40,6 @@ struct AssistSettings: Codable, Equatable {
     // Optional, so that settings saved before these were added still load.
     /// Size of the whole interface, in percent.
     var uiScale: Int?
-    /// A dark strip behind the buttons at the sides of the monitor.
-    var sideShade: Bool?
 
     static let tools: [MonitorAssistTool] = [
         .falseColor, .peaking, .zebra, .histogram, .guides, .grid, .crosshair, .desqueeze, .mirror, .lut,

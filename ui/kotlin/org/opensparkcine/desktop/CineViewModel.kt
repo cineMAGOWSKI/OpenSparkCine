@@ -85,8 +85,6 @@ data class AssistSettings(
     val irisRing: Boolean = false,
     /** Size of the whole interface, in percent. */
     val uiScale: Int = 100,
-    /** A dark strip behind the buttons at the sides of the monitor. */
-    val sideShade: Boolean = true,
 ) {
     val zebraArgb: Int get() = argb(zebraColor.rgb)
     val peakingArgb: Int get() = argb(peakingColor.rgb)
@@ -107,7 +105,7 @@ data class AssistSettings(
         grid, cross, guidesOn, guides.joinToString(",") { it.name }, falseColor, zebra, peaking, histogram, mirror,
         desqueezeOn, desqueeze, desqueezeCustom, desqueezeVertical, pseudoLog,
         guideMask, zebraLevel, zebraColor.name, peakingSensitivity, peakingColor.name, logHighlights, logShadows, logLift,
-        falseColorKey, falseColorStrength, keyOpacity, keyX, keyY, timerMode.name, timerRate.name, irisRing, uiScale, sideShade,
+        falseColorKey, falseColorStrength, keyOpacity, keyX, keyY, timerMode.name, timerRate.name, irisRing, uiScale,
     ).joinToString(";")
 
     fun isOn(tool: MonitorAssistTool): Boolean = when (tool) {
@@ -166,7 +164,6 @@ data class AssistSettings(
                 f.getOrNull(28)?.let(ProjectRate::valueOf) ?: ProjectRate.FILM,
                 f.getOrNull(29)?.toBoolean() ?: false,
                 f.getOrNull(30)?.toInt() ?: 100,
-                f.getOrNull(31)?.toBoolean() ?: true,
             )
         }.getOrDefault(AssistSettings())
     }
@@ -233,6 +230,20 @@ class CineViewModel(val client: PixboomClient = PixboomClient()) {
     /** The platform's part of reconnecting: joining the camera's Wi-Fi again if it was dropped. */
     var rejoinNetwork: () -> Unit = {}
 
+    /** Name of the Wi-Fi the camera was last found on, or the name it ships with. */
+    var cameraNetwork by mutableStateOf(CAMERA_SSID)
+
+    /** What the platform knows of this device's Wi-Fi; it words the connection card. */
+    var wifi by mutableStateOf(WifiState.UNKNOWN)
+        private set
+
+    /** Arriving on the camera's network starts a fresh round of attempts, also after giving up. */
+    fun wifiChanged(state: WifiState) {
+        if (state == wifi) return
+        wifi = state
+        if (state == WifiState.CAMERA_NETWORK) client.reconnect()
+    }
+
     /** Where the platform keeps the assists between launches. */
     var saveAssists: (String) -> Unit = {}
 
@@ -247,6 +258,7 @@ class CineViewModel(val client: PixboomClient = PixboomClient()) {
      * after a clip changes keeps a late frame of the previous one out.
      */
     private fun picture(jpeg: ByteArray, aspect: Double?) {
+        if (thumbnailMaker.running) return
         val clip = state?.takeIf { it.isPlaybackMode }?.playback?.selectedFile?.takeIf { it.isNotEmpty() } ?: return
         if (clip in pictured) return
         val now = System.nanoTime()
@@ -266,6 +278,35 @@ class CineViewModel(val client: PixboomClient = PixboomClient()) {
         }
     }
 
+    private val thumbnailMaker = ThumbnailMaker(client, scope)
+
+    /** How far [makeThumbnails] is; null when it is not running. */
+    val thumbnailRun: ThumbnailRun? get() = thumbnailMaker.run
+
+    /** Pictures every clip without one, newest first. Holds the command gate while it runs. */
+    fun makeThumbnails() {
+        val missing = state?.takeIf { it.isPlaybackMode }?.playback?.files.orEmpty()
+            .filterNot { thumbnails.has(it.name) }.sortedByDescending { it.recordTime }
+        if (missing.isEmpty()) return
+        if (busy) return flash("Camera is busy, try again")
+        busy = true
+        thumbnailMaker.start(missing, thumbnails) { message, failure ->
+            busy = false
+            when (failure) {
+                is PixboomException -> flash(errorText(failure.code, failure.message))
+                is IOException -> flash("Connection error: ${failure.message}")
+                else -> message?.let(::flash)
+            }
+        }
+    }
+
+    /** Stops [makeThumbnails] and then runs [after], once the camera is free again. */
+    fun stopThumbnails(after: (() -> Unit)? = null) {
+        val stopping = thumbnailMaker.stop {
+            if (after != null) after() else if (state?.playback?.isPlaying == true) togglePlay()
+        }
+        if (!stopping) after?.invoke()
+    }
     fun start() {
         client.start()
         scope.launch {
@@ -312,7 +353,15 @@ class CineViewModel(val client: PixboomClient = PixboomClient()) {
                     val opened = System.nanoTime()
                     var received = false
                     try {
-                        client.liveFrames().conflate().collect {
+                        var last = 0L
+                        var resumed = 0L
+                        client.liveFrames().map { jpeg ->
+                            val now = System.nanoTime()
+                            if (now - last > STREAM_SILENCE_NANOS) resumed = now
+                            last = now
+                            jpeg to now
+                        }.conflate().collect { (it, arrived) ->
+                            thumbnailMaker.offer(it, arrived, resumed)
                             received = true
                             frames++
                             val elapsed = System.nanoTime() - since
@@ -458,7 +507,7 @@ class CineViewModel(val client: PixboomClient = PixboomClient()) {
 
     fun setMode(playback: Boolean) {
         if (state?.isPlaybackMode == playback) return
-        command { client.setMode(if (playback) "playback" else "live") }
+        stopThumbnails { command { client.setMode(if (playback) "playback" else "live") } }
     }
 
     /**
@@ -466,6 +515,7 @@ class CineViewModel(val client: PixboomClient = PixboomClient()) {
      * so a clip that does not start by itself has to be started.
      */
     fun openClip(clip: Clip) {
+        if (thumbnailMaker.running) return stopThumbnails { openClip(clip) }
         openedClip = clip.name
         command {
             client.loadClip(clip.index)

@@ -7,7 +7,13 @@ import { join } from "node:path";
 
 const folder = process.argv[2];
 const address = "127.0.0.5";
-const live = () => readFileSync(join(folder, "live.jpg"));
+// A loaded clip shows its own picture, if the folder has one.
+const live = () => {
+  try {
+    if (mode === "playback" && selected >= 0) return readFileSync(join(folder, `clip${selected + 1}.jpg`));
+  } catch {}
+  return readFileSync(join(folder, "live.jpg"));
+};
 
 const group = (labels, current) => ({
   currentIndex: current,
@@ -25,6 +31,9 @@ const clips = [
 }));
 
 let mode = "live";
+let selected = -1;
+let playing = false;
+let quietUntil = 0;
 const sockets = new Set();
 
 const state = () => ({
@@ -40,7 +49,10 @@ const state = () => ({
     iso: group(["400", "640", "800", "1250", "1600"], 2),
     whiteBalance: group(["3200K+00.0CC", "4300K+00.0CC", "5600K+00.0CC", "6500K+00.0CC"], 2),
   },
-  playback: { files: clips, selectedFile: "", state: "paused", currentFrames: 0, totalFrames: 0, speed: 1 },
+  playback: {
+    files: clips, selectedFile: clips[selected]?.name ?? "", state: playing ? "playing" : "paused",
+    currentFrames: 0, totalFrames: clips[selected]?.totalFrames ?? 0, speed: 1,
+  },
 });
 
 function frame(text) {
@@ -63,6 +75,14 @@ const control = createServer((request, response) => {
       mode = JSON.parse(body).mode;
       sockets.forEach((socket) => send(socket, { type: "state.snapshot", data: state() }));
     }
+    if (request.url === "/api/v1/playback/commands") {
+      const { command, index } = JSON.parse(body);
+      if (command === "load_clip") [selected, quietUntil] = [index, Date.now() + 600];
+      if (command === "play") playing = true;
+      if (command === "pause") playing = false;
+      console.log(`playback ${command} ${index ?? ""}`);
+      sockets.forEach((socket) => send(socket, { type: "state.snapshot", data: state() }));
+    }
     response.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify(answer));
   });
 });
@@ -82,8 +102,9 @@ control.on("upgrade", (request, socket) => {
 const video = createServer((request, response) => {
   if (!request.url.includes("live.mjpeg")) return response.writeHead(200, { "Content-Type": "image/jpeg" }).end(live());
   response.writeHead(200, { "Content-Type": "multipart/x-mixed-replace; boundary=frame" });
-  const jpeg = live();
   const timer = setInterval(() => {
+    if (Date.now() < quietUntil) return;
+    const jpeg = live();
     response.write(`--frame\r\nContent-Type: image/jpeg\r\nContent-Length: ${jpeg.length}\r\n\r\n`);
     response.write(jpeg);
     response.write("\r\n");

@@ -3,6 +3,9 @@ plugins {
     kotlin("plugin.compose")
 }
 
+// The version is written once, in the app's own sources.
+val appVersion = Regex("APP_VERSION: String = \"(.+)\"")
+    .find(rootProject.file("ui/kotlin/org/opensparkcine/desktop/AppVersion.kt").readText())!!.groupValues[1]
 android {
     namespace = "org.opensparkcine.android"
     compileSdk = 36
@@ -11,8 +14,8 @@ android {
         applicationId = "org.opensparkcine"
         minSdk = 29
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = appVersion
     }
     buildFeatures { compose = true }
     // The build to use on the phone: debug builds of Compose stutter, most of all right after start.

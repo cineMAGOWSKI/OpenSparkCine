@@ -35,6 +35,9 @@ import com.opencapture.monitorui.MonitorMetadataRow
 import com.opencapture.monitorui.MonitorPageHeading
 import com.opencapture.monitorui.MonitorPageScaffold
 import com.opencapture.monitorui.MonitorPalette
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import com.opencapture.monitorui.MonitorPlaybackActionChip
 import com.opencapture.monitorui.MonitorPlaybackActions
 import com.opencapture.monitorui.MonitorPlaybackPresentation
 import com.opencapture.monitorui.MonitorPlaybackScreen
@@ -110,10 +113,14 @@ private fun Library(model: CineViewModel, state: PixboomState, onOpen: (Clip) ->
             }
         } else {
             Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    "${shown.size} clips", color = MonitorPalette.muted,
-                    style = MonitorTypography.text(12f, FontWeight.Medium),
-                )
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(
+                        "${shown.size} clips", color = MonitorPalette.muted,
+                        style = MonitorTypography.text(12f, FontWeight.Medium),
+                    )
+                    Spacer(Modifier.weight(1f))
+                    ThumbnailControl(model, files)
+                }
                 MonitorCatalogGrid(shown, columns = (width / 280).coerceIn(2, 5), key = { it.name }) { clip ->
                     MonitorClipCard(
                         MonitorClipValue(
@@ -145,6 +152,30 @@ private fun Library(model: CineViewModel, state: PixboomState, onOpen: (Clip) ->
                 }
             }
         }
+    }
+}
+
+/** The camera sends no thumbnails: this plays the clips that lack one, or stops doing so. */
+@Composable
+private fun ThumbnailControl(model: CineViewModel, files: List<Clip>) {
+    val run = model.thumbnailRun
+    if (run != null) {
+        Text(
+            "Thumbnails ${run.done + 1} of ${run.total}", color = MonitorPalette.muted,
+            style = MonitorTypography.text(12f, FontWeight.Medium),
+        )
+        MonitorPlaybackActionChip(
+            MonitorIcon.X, "Stop making thumbnails", onClick = { model.stopThumbnails() }, title = "Stop",
+        )
+        return
+    }
+    val store = model.thumbnails
+    val missing = remember(files, store.revision) { files.count { !store.has(it.name) } }
+    if (missing > 0) {
+        MonitorPlaybackActionChip(
+            MonitorIcon.FILM, "Make the missing thumbnails by playing each clip on the camera",
+            onClick = model::makeThumbnails, title = "Make $missing thumbnails",
+        )
     }
 }
 

@@ -18,3 +18,8 @@ PLAN.md
 **/.build/
 __pycache__/
 
+
+# made by ios/make-xcode.sh
+ios/Assets.xcassets/
+ios/*.xcodeproj/
+desktop/icon.icns

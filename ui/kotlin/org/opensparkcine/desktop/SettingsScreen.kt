@@ -73,12 +73,11 @@ fun SettingsScreen(model: CineViewModel, onBack: () -> Unit) {
         LinkStatus.STOPPED -> "Not responding"
                             },
                         )
-                        Fact("Serial number", state?.cameraSn)
-
                         Fact("Firmware", model.firmware)
                         Fact("Connection attempts", "${model.connection.attempts}")
                         Fact("Last link problem", model.connection.lastProblem ?: "None")
-                        WifiActions()
+                        // The card pads 13 dp at the sides and 11 below; make the buttons sit 13 dp from all three.
+                        Box(Modifier.padding(bottom = 2.dp)) { WifiActions(model.cameraNetwork) }
                     }
                     RecordingCard(model)
                     MonitorSettingsRowCard("Record timer") {
@@ -111,7 +110,7 @@ fun SettingsScreen(model: CineViewModel, onBack: () -> Unit) {
                 } else {
                     AboutCard()
                     MonitorSettingsCard("OpenSparkCine") {
-                        Fact("Version", "0.1.0")
+                        Fact("Version", APP_VERSION)
                         Fact("Interface", "OpenCine monitor-ui (Apache-2.0)")
                     }
                 }
@@ -127,9 +126,6 @@ private fun AppCard(model: CineViewModel) {
             MonitorSettingsChoices(listOf(70, 80, 90, 100, 110, 120), model.assists.uiScale, accentSelection = true, title = { "$it%" }) {
                 model.updateAssists(model.assists.copy(uiScale = it))
             }
-        }
-        MonitorSettingsSwitchInlineRow("Shade behind side buttons", isOn = model.assists.sideShade, stacked = false) {
-            model.updateAssists(model.assists.copy(sideShade = !model.assists.sideShade))
         }
     }
 }

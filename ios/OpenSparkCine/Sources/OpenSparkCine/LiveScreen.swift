@@ -63,7 +63,6 @@ struct LiveScreen: View {
             fill: false, showsValues: true, showsBottomBars: true)
         return ZStack(alignment: .topLeading) {
             Picture(model: model, rect: layout.picture, statusBottom: layout.topDeck.maxY)
-            if model.assists.sideShade ?? false { sideShade(layout, size: size) }
             if let presentation = layout.presentation {
                 if !clean {
                     // The status row positions its parts relative to its own rectangle.
@@ -269,16 +268,6 @@ struct LiveScreen: View {
                     open = nil
                 }
             })
-    }
-
-    /// Keeps the side buttons legible over a bright picture.
-    @ViewBuilder private func sideShade(_ layout: LiveMonitorLayout, size: CGSize) -> some View {
-        let shade = Color.black.opacity(0.6)
-        let from = min(layout.record.minX, size.width - layout.lock.maxX) - 8
-        if !clean {
-            shade.placed(CGRect(x: 0, y: 0, width: layout.lock.maxX + 8, height: size.height))
-        }
-        shade.placed(CGRect(x: from, y: 0, width: max(0, size.width - from), height: size.height))
     }
 
     private func chrome(

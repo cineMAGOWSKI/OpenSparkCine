@@ -38,7 +38,6 @@ struct SettingsScreen: View {
         MonitorSettingsRowCard(title: "Connection") {
             fact("Camera", "Pixboom Spark")
             fact("Status", status)
-            fact("Serial number", state?.cameraSn)
             fact("Firmware", model.firmware)
             if model.link != .controlling {
                 HStack {
@@ -159,9 +158,6 @@ struct SettingsScreen: View {
                         get: { model.assists.uiScale ?? 100 }, set: { model.assists.uiScale = $0 }),
                     title: { "\($0)%" })
             }
-            MonitorSettingsSwitchInlineRow(title: "Shade behind side buttons", isOn: model.assists.sideShade ?? false) {
-                model.assists.sideShade = !(model.assists.sideShade ?? false)
-            }
         }
     }
 
@@ -184,7 +180,7 @@ struct SettingsScreen: View {
             entry("Trademarks", "Not affiliated with or endorsed by Pixboom. Names are used for identification only.")
         }
         MonitorSettingsRowCard(title: "OpenSparkCine") {
-            fact("Version", "0.1.0")
+            fact("Version", Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String)
             fact("Interface", "OpenCine MonitorUI (Apache-2.0)")
         }
     }

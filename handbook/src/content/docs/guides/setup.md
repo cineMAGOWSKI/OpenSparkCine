@@ -13,7 +13,7 @@ screen and keeps the phone on that network.
 
 ## Windows
 
-Requires JDK 17 or newer.
+Requires JDK 22 or newer.
 
 ```powershell
 .\gradlew.bat :desktop:run

@@ -56,8 +56,9 @@ Screenshots are the Windows build fed by a stand-in camera (`tools/demo-camera.m
 | Platform | How | Notes |
 | --- | --- | --- |
 | **Android** | [APK from Releases](https://github.com/cineMAGOWSKI/OpenSparkCine/releases/latest) | Android 10 or newer. Signed with a debug key. |
-| **Windows** | Build from source | JDK 17 or newer. |
-| **iPad and iPhone** | Build it yourself | iOS 17 or newer, with your own Apple ID. Early state. See [ios/README.md](ios/README.md). |
+| **Windows** | [ZIP from Releases](https://github.com/cineMAGOWSKI/OpenSparkCine/releases/latest) | Unpack and run. Or build from source with JDK 22 or newer. |
+| **macOS** | [DMG from Releases](https://github.com/cineMAGOWSKI/OpenSparkCine/releases/latest) | Apple silicon and Intel. Not notarized and not yet tried on a Mac. |
+| **iPad and iPhone** | [IPA from Releases](https://github.com/cineMAGOWSKI/OpenSparkCine/releases/latest) | iOS 17 or newer, signed with your own Apple ID. Early state. See [ios/README.md](ios/README.md). |
 
 Join the camera's Wi-Fi first. It accepts one controlling device at a time, so close the browser remote.
 
