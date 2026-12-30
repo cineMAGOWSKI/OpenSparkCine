@@ -60,7 +60,7 @@ Then join the camera's Wi-Fi (`pixboom-spark` by default). The camera accepts on
 at a time, so close the browser remote.
 
 > [!WARNING]
-> Unofficial: the camera protocol is reverse engineered and was tested with firmware **1.3.9** only.
+> Unofficial: built on Pixboom's web remote client and documentation, and tested with firmware **1.3.9** only.
 > Check on the camera body that recording starts and stops until you trust the link.
 
 ## Build from source
