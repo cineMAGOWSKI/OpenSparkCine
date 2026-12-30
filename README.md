@@ -54,7 +54,8 @@ Everything is on the [releases page](https://github.com/cineMAGOWSKI/OpenSparkCi
 | **Android** 10+ | `.apk` | Signed with a debug key, so the phone asks before installing. |
 | **Windows** | `windows-x64.zip` | Unpack and run `OpenSparkCine.exe`. |
 | **Mac** | `macos-apple-silicon.dmg`, `macos-intel.dmg` | Not notarized and not yet tried on a Mac. Allow it under System Settings, Privacy & Security. |
-| **iPad, iPhone** (iOS 17+) | `ios-unsigned.ipa` | Install with your own Apple ID, [three steps here](ios/README.md). Early state, without the thumbnail button. |
+| **iPad, iPhone** (iOS 17+), with a Mac | `ios-xcode-project.zip` | Open in Xcode and press Run, [steps here](ios/README.md). Early state, without the thumbnail button. |
+| **iPad, iPhone**, without a Mac | `ios-unsigned.ipa` | Install with Sideloadly or AltStore, [steps here](ios/README.md). |
 
 Then join the camera's Wi-Fi (`pixboom-spark` by default). The camera accepts one controlling device
 at a time, so close the browser remote.

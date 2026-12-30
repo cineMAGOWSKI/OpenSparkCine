@@ -3,32 +3,31 @@
 There is no App Store or TestFlight build: the app is signed with **your own** Apple ID. This repository
 holds no accounts, certificates or keys.
 
-## The easy way: install the ready IPA
+## With a Mac: Apple's own Xcode, nothing to type
 
-No Mac and no compiling needed.
+The official way, with a free Apple ID.
+
+1. Install **Xcode** from the Mac App Store.
+2. Download `OpenSparkCine-…-ios-xcode-project.zip` from the [latest release](https://github.com/cineMAGOWSKI/OpenSparkCine/releases/latest) and double-click it.
+3. Double-click `OpenSparkCine.xcodeproj`.
+4. Click the project, open **Signing & Capabilities** and pick your Apple ID as the Team.
+5. Connect the iPad or iPhone, choose it at the top of the window and press **▶**.
+
+The first time, the device asks you to turn on Developer Mode (Settings, Privacy & Security) and to
+trust your ID (Settings, General, VPN & Device Management). These are Apple's standard steps for apps
+you sign yourself; nothing on the device is modified.
+
+## Without a Mac: the ready IPA
 
 1. Download `OpenSparkCine-…-ios-unsigned.ipa` from the [latest release](https://github.com/cineMAGOWSKI/OpenSparkCine/releases/latest).
-2. On a Windows PC or a Mac install [Sideloadly](https://sideloadly.io) (or [AltStore](https://altstore.io)).
-3. Connect the iPad or iPhone by cable, drop the IPA on the tool and sign in with your Apple ID.
-4. On the device allow it: Settings, General, VPN & Device Management, trust your ID. Turn on Developer
-   Mode under Privacy & Security if asked.
+2. On a Windows PC install [Sideloadly](https://sideloadly.io) (or [AltStore](https://altstore.io)).
+3. Connect the device by cable, drop the IPA on the window and sign in with your Apple ID.
+4. Allow it on the device as above.
 
-With a free Apple ID the app stops after **7 days** and has to be installed again; a paid developer
-account lasts a year. These are third-party tools that receive your Apple ID sign-in, so use one you
-are comfortable with.
+These are third-party tools, not Apple's, and they receive your Apple ID sign-in.
 
-## With Xcode on a Mac
-
-```bash
-brew install xcodegen
-bash make-xcode.sh
-open OpenSparkCine.xcodeproj
-```
-
-Choose your team under Signing & Capabilities, pick the device and press Run.
-
-`OpenSparkCine/` is the app. `OpenCine/` holds the OpenCine targets it needs, unchanged.
-
+With a free Apple ID, either way, the app stops opening after **7 days** and has to be installed again;
+a paid Apple developer account lasts a year.
 ## With xtool on a Mac
 
 Install [xtool](https://xtool.sh), sign in with your Apple ID, then in `OpenSparkCine/`:
