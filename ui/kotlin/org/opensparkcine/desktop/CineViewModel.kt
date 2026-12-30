@@ -85,6 +85,10 @@ data class AssistSettings(
     val irisRing: Boolean = false,
     /** Size of the whole interface, in percent. */
     val uiScale: Int = 100,
+    /** The media library makes missing thumbnails by itself; it plays clips on the camera. */
+    val autoThumbnails: Boolean = false,
+    val checkUpdates: Boolean = true,
+    val downloadUpdates: Boolean = true,
 ) {
     val zebraArgb: Int get() = argb(zebraColor.rgb)
     val peakingArgb: Int get() = argb(peakingColor.rgb)
@@ -106,6 +110,7 @@ data class AssistSettings(
         desqueezeOn, desqueeze, desqueezeCustom, desqueezeVertical, pseudoLog,
         guideMask, zebraLevel, zebraColor.name, peakingSensitivity, peakingColor.name, logHighlights, logShadows, logLift,
         falseColorKey, falseColorStrength, keyOpacity, keyX, keyY, timerMode.name, timerRate.name, irisRing, uiScale,
+        autoThumbnails, checkUpdates, downloadUpdates,
     ).joinToString(";")
 
     fun isOn(tool: MonitorAssistTool): Boolean = when (tool) {
@@ -164,6 +169,9 @@ data class AssistSettings(
                 f.getOrNull(28)?.let(ProjectRate::valueOf) ?: ProjectRate.FILM,
                 f.getOrNull(29)?.toBoolean() ?: false,
                 f.getOrNull(30)?.toInt() ?: 100,
+                f.getOrNull(31)?.toBoolean() ?: false,
+                f.getOrNull(32)?.toBoolean() ?: true,
+                f.getOrNull(33)?.toBoolean() ?: true,
             )
         }.getOrDefault(AssistSettings())
     }
@@ -247,6 +255,9 @@ class CineViewModel(val client: PixboomClient = PixboomClient()) {
     /** Where the platform keeps the assists between launches. */
     var saveAssists: (String) -> Unit = {}
 
+    /** Set by the platform; null where the app does not update itself. */
+    var updater: Updater? = null
+
     /** Set by the platform; keeps a picture of every clip played. */
     var thumbnails = ClipThumbnails()
     private var watchedClip: String? = null
@@ -285,13 +296,43 @@ class CineViewModel(val client: PixboomClient = PixboomClient()) {
 
     /** Pictures every clip without one, newest first. Holds the command gate while it runs. */
     fun makeThumbnails() {
-        val missing = state?.takeIf { it.isPlaybackMode }?.playback?.files.orEmpty()
-            .filterNot { thumbnails.has(it.name) }.sortedByDescending { it.recordTime }
+        autoHeld = false
+        val missing = missingThumbnails()
         if (missing.isEmpty()) return
         if (busy) return flash("Camera is busy, try again")
+        run(missing)
+    }
+
+    /** Set by Stop, or by a run that got no picture; until playback is entered again. */
+    private var autoHeld = false
+
+    /**
+     * Called while the library is on screen: carries on where an earlier run ended and picks up
+     * clips recorded since. Silent when there is nothing to do or the camera is busy.
+     */
+    fun autoMakeThumbnails() {
+        if (!assists.autoThumbnails || autoHeld || busy || openedClip != null || thumbnailMaker.running) return
+        val missing = missingThumbnails().filterNot { it.name in thumbnailMaker.pictureless }
+        if (missing.isNotEmpty()) run(missing)
+    }
+
+    private fun missingThumbnails(): List<Clip> = state?.takeIf { it.isPlaybackMode }?.playback?.files.orEmpty()
+        .filterNot { thumbnails.has(it.name) }.sortedByDescending { it.recordTime }
+
+    fun clearThumbnails() {
+        if (thumbnailMaker.running) return
+        thumbnails.clear()
+        pictured.clear()
+        watchedClip = null
+        thumbnailMaker.pictureless.clear()
+        autoHeld = false
+    }
+
+    private fun run(missing: List<Clip>) {
         busy = true
         thumbnailMaker.start(missing, thumbnails) { message, failure ->
             busy = false
+            if (thumbnailMaker.gaveUp) autoHeld = true
             when (failure) {
                 is PixboomException -> flash(errorText(failure.code, failure.message))
                 is IOException -> flash("Connection error: ${failure.message}")
@@ -302,6 +343,8 @@ class CineViewModel(val client: PixboomClient = PixboomClient()) {
 
     /** Stops [makeThumbnails] and then runs [after], once the camera is free again. */
     fun stopThumbnails(after: (() -> Unit)? = null) {
+        // No [after] means the operator pressed Stop.
+        if (after == null) autoHeld = true
         val stopping = thumbnailMaker.stop {
             if (after != null) after() else if (state?.playback?.isPlaying == true) togglePlay()
         }
@@ -309,6 +352,7 @@ class CineViewModel(val client: PixboomClient = PixboomClient()) {
     }
     fun start() {
         client.start()
+        updater?.watch({ assists }, ::flash)
         scope.launch {
             client.link.collect {
                 link = it
@@ -323,7 +367,10 @@ class CineViewModel(val client: PixboomClient = PixboomClient()) {
                 follow(state, it)
                 state = it
                 // Leaving playback (also from the camera body) closes the player.
-                if (it != null && !it.isPlaybackMode) openedClip = null
+                if (it != null && !it.isPlaybackMode) {
+                    openedClip = null
+                    autoHeld = false
+                }
             }
         }
         scope.launch { client.connection.collect { connection = it } }

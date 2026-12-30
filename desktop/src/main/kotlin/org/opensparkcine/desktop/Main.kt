@@ -48,6 +48,7 @@ fun main(args: Array<String>) {
                 it.saveAssists = { text -> saved.put("assists", text) }
                 it.cameraNetwork = saved.get("cameraNetwork", CAMERA_SSID)
                 it.thumbnails = ClipThumbnails(File(System.getProperty("user.home"), ".opensparkcine/thumbnails"))
+                it.updater = desktopUpdates()
             }
         }
         val keys = remember { HeldKeys() }

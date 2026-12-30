@@ -30,6 +30,9 @@ plays each clip for a moment while the app keeps a picture of it: about **one se
 (103 clips took 86 seconds on a Spark). The pictures stay on your device, so each clip is done once.
 Clips you play yourself get theirs on the way.
 
+A stopped run carries on where it ended and picks up new clips. Under **Settings, App** you can have
+thumbnails made automatically while Media is open, see how much room they take and clear them.
+
 ![Media library while thumbnails are being made](docs/screens/media.jpg)
 
 ## Exposure, focus and framing
@@ -45,6 +48,13 @@ Clips you play yourself get theirs on the way.
 - **Takes:** a STBY/REC timer counting real time, frames or the length of the file
 - **Connection:** the app says when Wi-Fi is off, on the wrong network or the camera is busy
 
+## Updates
+
+The app looks on GitHub for a newer release. On Windows, Mac and Android it downloads the file and you
+unpack or install it; on iPad and iPhone it only tells you. Both can be turned off under
+**Settings, App**. The camera's Wi-Fi has no internet, so this happens when the device also has another
+connection.
+
 ## Download
 
 Everything is on the [releases page](https://github.com/cineMAGOWSKI/OpenSparkCine/releases/latest).
@@ -55,7 +65,7 @@ The Mac files and the Xcode project are not there yet; the iPad and iPhone IPA i
 | **Android** 10+ | `.apk` | Signed with a debug key, so the phone asks before installing. |
 | **Windows** | `windows-x64.zip` | Unpack and run `OpenSparkCine.exe`. |
 | **Mac** | `macos-apple-silicon.dmg`, `macos-intel.dmg` | Not notarized and not yet tried on a Mac. Allow it under System Settings, Privacy & Security. |
-| **iPad, iPhone** (iOS 17+), with a Mac | `ios-xcode-project.zip` | Open in Xcode and press Run, [steps here](ios/README.md). Early state, without the thumbnail button. |
+| **iPad, iPhone** (iOS 17+), with a Mac | `ios-xcode-project.zip` | Open in Xcode and press Run, [steps here](ios/README.md). Early state. |
 | **iPad, iPhone**, without a Mac | `ios-unsigned.ipa` | Install with Sideloadly or AltStore, [steps here](ios/README.md). |
 
 Then join the camera's Wi-Fi (`pixboom-spark` by default). The camera accepts one controlling device

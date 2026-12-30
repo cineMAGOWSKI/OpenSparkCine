@@ -148,7 +148,11 @@ struct SettingsScreen: View {
         }
     }
 
-    private var app: some View {
+    @Environment(\.openURL) private var openURL
+
+    @ViewBuilder private var app: some View {
+        thumbnails
+        updates
         MonitorSettingsRowCard(title: "Interface") {
             row("UI scale", help: "Smaller leaves more room for the picture.") {
                 let sizes = [70, 80, 90, 100, 110, 120]
@@ -157,6 +161,46 @@ struct SettingsScreen: View {
                     selection: Binding(
                         get: { model.assists.uiScale ?? 100 }, set: { model.assists.uiScale = $0 }),
                     title: { "\($0)%" })
+            }
+        }
+    }
+
+    private var thumbnails: some View {
+        // Read again when one has been stored or the cache cleared.
+        let _ = model.thumbnailRevision
+        let usage = model.thumbnailUsage()
+        let size = ByteCountFormatter.string(fromByteCount: Int64(usage.bytes), countStyle: .file)
+        return MonitorSettingsRowCard(title: "Thumbnails") {
+            MonitorSettingsSwitchInlineRow(
+                title: "Make automatically",
+                help: "While Media is open, plays each clip without a thumbnail on the camera, about a second each.",
+                isOn: model.autoThumbnails, action: { model.autoThumbnails.toggle() })
+            MonitorSettingsInlineRow(title: "Cache") {
+                HStack(spacing: 8) {
+                    MonitorSettingsValueText(value: usage.count == 0 ? "Empty" : "\(usage.count) pictures, \(size)")
+                    MonitorSettingsActionPill(title: "Clear") { model.clearThumbnails() }
+                        .configurable(usage.count > 0 && model.thumbnailRun == nil)
+                }
+            }
+        }
+    }
+
+    private var updates: some View {
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "--"
+        return MonitorSettingsRowCard(title: "Updates") {
+            MonitorSettingsSwitchInlineRow(
+                title: "Check for updates",
+                help: "Looks on GitHub for a newer release. Needs internet. A new version is installed by hand.",
+                isOn: model.checkUpdates, action: { model.checkUpdates.toggle() })
+            MonitorSettingsInlineRow(title: "Version \(version)") {
+                HStack(spacing: 8) {
+                    MonitorSettingsValueText(value: model.updateStatus)
+                    if model.updateAvailable {
+                        MonitorSettingsActionPill(title: "Open page") { openURL(Release.page) }
+                    } else {
+                        MonitorSettingsActionPill(title: "Check now") { model.checkForUpdate() }
+                    }
+                }
             }
         }
     }

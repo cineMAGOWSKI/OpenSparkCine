@@ -76,6 +76,8 @@ class MainActivity : ComponentActivity() {
             .apply { setReferenceCounted(false) }
     }
 
+    private val updater by lazy { androidUpdates(this) }
+
     private var joined = false
     private var onCameraNetwork = false
 
@@ -183,6 +185,7 @@ class MainActivity : ComponentActivity() {
             it.assists = AssistSettings.decode(saved.getString("assists", null))
             it.saveAssists = { text -> saved.edit().putString("assists", text).apply() }
             it.thumbnails = ClipThumbnails(java.io.File(filesDir, "thumbnails"))
+            it.updater = updater
             it.start()
         }
     }

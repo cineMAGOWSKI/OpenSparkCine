@@ -18,7 +18,19 @@ class ClipThumbnails(private val directory: File? = null) {
 
     private fun file(clip: String): File? = directory?.let { File(it, clip.replace(Regex("[^A-Za-z0-9._-]"), "_") + ".jpg") }
 
-    fun has(clip: String): Boolean = file(clip)?.isFile == true
+    // An empty file is a picture that never got written: make it again.
+    fun has(clip: String): Boolean = file(clip)?.let { it.isFile && it.length() > 0 } == true
+
+    private fun stored(): List<File> = directory?.listFiles()?.filter { it.isFile }.orEmpty()
+
+    /** Pictures kept and the bytes they take. */
+    fun usage(): Pair<Int, Long> = stored().let { files -> files.count { it.extension == "jpg" } to files.sumOf { it.length() } }
+
+    fun clear() {
+        stored().forEach { it.delete() }
+        cache.clear()
+        revision++
+    }
 
     fun load(clip: String): ImageBitmap? = cache[clip] ?: file(clip)?.takeIf { it.isFile }?.let { stored ->
         runCatching { renderFrame(stored.readBytes(), null, AssistSettings())?.image }.getOrNull()?.also { cache[clip] = it }
@@ -28,7 +40,11 @@ class ClipThumbnails(private val directory: File? = null) {
     fun write(clip: String, jpeg: ByteArray): Boolean = runCatching {
         val target = file(clip) ?: return false
         target.parentFile.mkdirs()
-        target.writeBytes(jpeg)
+        // Written aside first, so an app closed half way leaves no broken picture behind.
+        val part = File(target.path + ".part")
+        part.writeBytes(jpeg)
+        target.delete()
+        check(part.renameTo(target))
     }.isSuccess
 
     fun changed(clip: String) {

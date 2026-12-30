@@ -9,7 +9,9 @@ description: What the app controls and shows.
 - Preview assists: false color with a movable legend, peaking, zebra, pseudo log, histogram,
   frame guides, grid, crosshair, anamorphic desqueeze and mirror. Hold a tool to set it up.
 - Clip library and player. **Make thumbnails** plays each clip briefly and keeps a picture of it, about a
-  second per clip; a clip you play yourself gets one too. Not yet in the iPad and iPhone app.
+  second per clip; a clip you play yourself gets one too.
+- Settings, App: make thumbnails automatically, see and clear their cache, and check GitHub for a newer
+  release (downloaded on Windows, Mac and Android; only announced on iPad and iPhone).
 
 Assists change only what you see, never the recording.
 

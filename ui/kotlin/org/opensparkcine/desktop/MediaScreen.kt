@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -94,6 +96,14 @@ private fun Library(model: CineViewModel, state: PixboomState, onOpen: (Clip) ->
         reels.map { reel -> MonitorMediaNavigationCategory(reel, "Reel $reel", files.count { it.name.startsWith(reel) }) }
     val shown = files.filter { category == ALL || it.name.startsWith(category) }.sortedByDescending { it.recordTime }
     val width = LocalConfiguration.current.screenWidthDp
+
+    // Looks again every so often: the camera may be busy now, and the list can grow.
+    LaunchedEffect(model.assists.autoThumbnails) {
+        while (model.assists.autoThumbnails) {
+            model.autoMakeThumbnails()
+            delay(1_500)
+        }
+    }
 
     MonitorPageScaffold(
         modifier = Modifier.padding(12.dp),

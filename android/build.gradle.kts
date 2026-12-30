@@ -14,7 +14,7 @@ android {
         applicationId = "org.opensparkcine"
         minSdk = 29
         targetSdk = 36
-        versionCode = 2
+        versionCode = 3
         versionName = appVersion
     }
     buildFeatures { compose = true }

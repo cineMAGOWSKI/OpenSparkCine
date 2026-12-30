@@ -121,10 +121,60 @@ fun SettingsScreen(model: CineViewModel, onBack: () -> Unit) {
 
 @Composable
 private fun AppCard(model: CineViewModel) {
+    ThumbnailCard(model)
+    model.updater?.let { UpdateCard(model, it) }
     MonitorSettingsRowCard("Interface") {
         MonitorSettingsInlineRow("UI scale", help = "Smaller leaves more room for the picture.", stacked = true) {
             MonitorSettingsChoices(listOf(70, 80, 90, 100, 110, 120), model.assists.uiScale, accentSelection = true, title = { "$it%" }) {
                 model.updateAssists(model.assists.copy(uiScale = it))
+            }
+        }
+    }
+}
+
+@Composable
+private fun ThumbnailCard(model: CineViewModel) {
+    val assists = model.assists
+    val store = model.thumbnails
+    val (count, bytes) = remember(store.revision) { store.usage() }
+    MonitorSettingsRowCard("Thumbnails") {
+        MonitorSettingsSwitchInlineRow(
+            "Make automatically", isOn = assists.autoThumbnails,
+            help = "While Media is open, plays each clip without a thumbnail on the camera, about a second each.",
+        ) { model.updateAssists(assists.copy(autoThumbnails = !assists.autoThumbnails)) }
+        MonitorSettingsInlineRow("Cache") {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                MonitorSettingsValueText("$count pictures, ${sizeText(bytes)}")
+                MonitorSettingsActionPill("Clear", enabled = bytes > 0 && model.thumbnailRun == null) { model.clearThumbnails() }
+            }
+        }
+    }
+}
+
+private fun sizeText(bytes: Long): String =
+    if (bytes < 1_000_000) "${(bytes + 999) / 1000} kB" else "%.1f MB".format(Locale.ROOT, bytes / 1e6)
+
+@Composable
+private fun UpdateCard(model: CineViewModel, updater: Updater) {
+    val assists = model.assists
+    val state = updater.state
+    MonitorSettingsRowCard("Updates") {
+        MonitorSettingsSwitchInlineRow(
+            "Check for updates", isOn = assists.checkUpdates,
+            help = "Looks on GitHub for a newer release. Needs internet, which the camera's Wi-Fi does not give.",
+        ) { model.updateAssists(assists.copy(checkUpdates = !assists.checkUpdates)) }
+        MonitorSettingsSwitchInlineRow("Download automatically", isOn = assists.downloadUpdates) {
+            model.updateAssists(assists.copy(downloadUpdates = !assists.downloadUpdates))
+        }
+        MonitorSettingsInlineRow("Version $APP_VERSION") {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                MonitorSettingsValueText(state.text)
+                when (state) {
+                    is UpdateState.Available -> MonitorSettingsActionPill("Download") { updater.download() }
+                    is UpdateState.Ready -> MonitorSettingsActionPill(updater.openTitle) { updater.open() }
+                    is UpdateState.Downloading -> {}
+                    else -> MonitorSettingsActionPill("Check now", enabled = state !is UpdateState.Checking) { updater.check(assists) }
+                }
             }
         }
     }

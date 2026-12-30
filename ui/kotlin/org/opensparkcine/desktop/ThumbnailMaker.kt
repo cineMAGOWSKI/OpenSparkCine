@@ -39,6 +39,13 @@ internal class ThumbnailMaker(private val client: PixboomClient, private val sco
 
     private var wanted: Wanted? = null
 
+    /** Clips that gave no picture; a run that starts by itself leaves them alone. */
+    val pictureless = mutableSetOf<String>()
+
+    /** True once the last run gave up because the preview was not coming. */
+    var gaveUp = false
+        private set
+
     /**
      * Every preview frame, with the time it arrived and the time the stream last started again
      * after a silence. The camera sends nothing while it loads a clip, so the first frame after
@@ -54,6 +61,7 @@ internal class ThumbnailMaker(private val client: PixboomClient, private val sco
     /** [done] always runs, also after [stop], with a text to show or the error that ended the run. */
     fun start(clips: List<Clip>, store: ClipThumbnails, done: (String?, Exception?) -> Unit) {
         run = ThumbnailRun(0, clips.size)
+        gaveUp = false
         job = scope.launch {
             var message: String? = null
             var failure: Exception? = null
@@ -66,8 +74,12 @@ internal class ThumbnailMaker(private val client: PixboomClient, private val sco
                     val jpeg = pictureOf(clip)
                     if (jpeg == null) {
                         failed++
+                        pictureless.add(clip.name)
                         // No picture from several clips on end: the preview is not coming.
-                        if (++inARow == 3) break
+                        if (++inARow == 3) {
+                            gaveUp = true
+                            break
+                        }
                     } else {
                         inARow = 0
                         keep(store, clip.name, jpeg)

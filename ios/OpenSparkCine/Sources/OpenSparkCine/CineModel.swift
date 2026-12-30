@@ -19,6 +19,24 @@ final class CineModel: ObservableObject {
     @Published var openedClip: String?
     /// Grows when a clip gets its thumbnail, so the library draws it.
     @Published private(set) var thumbnailRevision = 0
+    /// How far a run of [makeThumbnails] is; nil when none is going.
+    @Published private(set) var thumbnailRun: (done: Int, total: Int)?
+    /// The media library makes missing thumbnails by itself; it plays clips on the camera.
+    @Published var autoThumbnails = UserDefaults.standard.bool(forKey: "autoThumbnails") {
+        didSet {
+            UserDefaults.standard.set(autoThumbnails, forKey: "autoThumbnails")
+            autoHeld = false
+        }
+    }
+    @Published var checkUpdates = UserDefaults.standard.object(forKey: "checkUpdates") as? Bool ?? true {
+        didSet {
+            UserDefaults.standard.set(checkUpdates, forKey: "checkUpdates")
+            if checkUpdates { checkForUpdate() }
+        }
+    }
+    /// What the settings page says about the newest release.
+    @Published private(set) var updateStatus = ""
+    @Published private(set) var updateAvailable = false
     /// The operator sets the iris on the lens; the camera cannot tell us.
     @Published var irisRing = UserDefaults.standard.bool(forKey: "irisRing") {
         didSet { UserDefaults.standard.set(irisRing, forKey: "irisRing") }
@@ -51,7 +69,10 @@ final class CineModel: ObservableObject {
             guard let self else { return }
             follow(self.state, state)
             // Leaving playback, also from the camera body, closes the player.
-            if let state, !state.isPlaybackMode { openedClip = nil }
+            if let state, !state.isPlaybackMode {
+                openedClip = nil
+                autoHeld = false
+            }
             let paused = state.map { $0.isPlaybackMode && !$0.playback.isPlaying } ?? false
             let moved = paused
                 && (state?.playback.currentFrames != self.state?.playback.currentFrames
@@ -65,6 +86,7 @@ final class CineModel: ObservableObject {
     func start() {
         UIApplication.shared.isIdleTimerDisabled = true
         client.start()
+        if checkUpdates && !updateAvailable { checkForUpdate() }
     }
 
     /// In the background the camera is released, so another device can take it.
@@ -93,10 +115,16 @@ final class CineModel: ObservableObject {
                 var received = false
                 var frames = 0
                 var since = Date()
+                var last = Date.distantPast
+                var resumed = Date.distantPast
                 let patience: TimeInterval = state?.isPlaybackMode == true ? 3600 : 5
                 for await jpeg in MjpegStream.frames(clientId: client.clientId, reload: reload, patience: patience) {
                     received = true
                     lastJpeg = jpeg
+                    let now = Date()
+                    if now.timeIntervalSince(last) > 0.25 { resumed = now }
+                    last = now
+                    offer(jpeg, arrived: now, resumed: resumed)
                     frames += 1
                     let elapsed = Date().timeIntervalSince(since)
                     if elapsed >= 1 {
@@ -152,20 +180,173 @@ final class CineModel: ObservableObject {
         URL.cachesDirectory.appending(path: "thumb-\(clip).jpg")
     }
 
-    /// The camera serves no thumbnails: one is kept from the first settled frame of each clip played.
-    private func picture(_ jpeg: Data, _ aspect: Double?) {
-        guard let state, state.isPlaybackMode, let clip = state.playback.selectedFile else { return }
-        if watched?.clip != clip { watched = (clip, Date()) }
-        // The wait keeps a late frame of the previous clip out.
-        guard Date().timeIntervalSince(watched!.since) > 0.7 else { return }
-        let url = Self.thumbnailURL(clip)
-        guard !FileManager.default.fileExists(atPath: url.path()),
-            let image = FrameRenderer.render(jpeg, aspect: aspect, settings: AssistSettings())?.image,
+    static func hasThumbnail(_ clip: String) -> Bool {
+        let size = (try? thumbnailURL(clip).resourceValues(forKeys: [.fileSizeKey]))?.fileSize
+        return (size ?? 0) > 0
+    }
+
+    private static func storedThumbnails() -> [URL] {
+        let files = try? FileManager.default.contentsOfDirectory(
+            at: URL.cachesDirectory, includingPropertiesForKeys: [.fileSizeKey])
+        return (files ?? []).filter { $0.lastPathComponent.hasPrefix("thumb-") }
+    }
+
+    /// Pictures kept and the bytes they take.
+    func thumbnailUsage() -> (count: Int, bytes: Int) {
+        let files = Self.storedThumbnails()
+        let bytes = files.reduce(0) { $0 + ((try? $1.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0) }
+        return (files.count, bytes)
+    }
+
+    func clearThumbnails() {
+        guard maker == nil else { return }
+        for file in Self.storedThumbnails() { try? FileManager.default.removeItem(at: file) }
+        pictureless = []
+        watched = nil
+        autoHeld = false
+        thumbnailRevision += 1
+    }
+
+    /// The running job, the clip it waits for and the first picture of it.
+    private var maker: Task<Void, Never>?
+    private var wanted: (clip: String, loadedAt: Date, picture: Data?)?
+    /// Clips that gave no picture; a run that starts by itself leaves them alone.
+    private var pictureless = Set<String>()
+    /// Set by Stop, or by a run that got no picture; until playback is entered again.
+    private var autoHeld = false
+
+    /// Clips without a thumbnail, newest first.
+    func missingThumbnails() -> [Clip] {
+        guard let state, state.isPlaybackMode else { return [] }
+        return state.playback.files.filter { !Self.hasThumbnail($0.name) }
+            .sorted { ($0.recordTime ?? "") > ($1.recordTime ?? "") }
+    }
+
+    func makeThumbnails() {
+        autoHeld = false
+        let missing = missingThumbnails()
+        guard !missing.isEmpty else { return }
+        guard !busy else { return flash("Camera is busy, try again") }
+        start(missing)
+    }
+
+    /// Called while the library is on screen: carries on where an earlier run ended and picks up
+    /// clips recorded since. Silent when there is nothing to do or the camera is busy.
+    func autoMakeThumbnails() {
+        guard autoThumbnails, !autoHeld, !busy, openedClip == nil, maker == nil else { return }
+        let missing = missingThumbnails().filter { !pictureless.contains($0.name) }
+        if !missing.isEmpty { start(missing) }
+    }
+
+    /// Stops the run and then does [after], once the camera is free again. No [after] is the Stop button.
+    func stopThumbnails(_ after: (() -> Void)? = nil) {
+        if after == nil { autoHeld = true }
+        guard let running = maker else {
+            after?()
+            return
+        }
+        running.cancel()
+        Task {
+            await running.value
+            if let after {
+                after()
+            } else if state?.playback.isPlaying == true {
+                setPlaying(false)
+            }
+        }
+    }
+
+    /// Loads one clip after another and keeps the first picture of each. Holds the command gate.
+    private func start(_ clips: [Clip]) {
+        busy = true
+        thumbnailRun = (0, clips.count)
+        maker = Task {
+            defer {
+                wanted = nil
+                thumbnailRun = nil
+                maker = nil
+                busy = false
+            }
+            var failed = 0
+            var inARow = 0
+            do {
+                for (index, clip) in clips.enumerated() {
+                    if Task.isCancelled || state?.isPlaybackMode != true { break }
+                    thumbnailRun = (index, clips.count)
+                    if let jpeg = try await pictureOf(clip) {
+                        inARow = 0
+                        keep(jpeg, of: clip.name, state?.pictureAspect)
+                    } else {
+                        failed += 1
+                        inARow += 1
+                        pictureless.insert(clip.name)
+                        // No picture from several clips on end: the preview is not coming.
+                        if inARow == 3 {
+                            autoHeld = true
+                            break
+                        }
+                    }
+                }
+                if state?.playback.isPlaying == true { try await client.playback("pause") }
+                if inARow == 3 {
+                    flash("No picture from the camera, stopped")
+                } else if failed > 0 {
+                    flash("No picture for \(failed) clips")
+                }
+            } catch {
+                if Task.isCancelled { return }
+                if let refused = error as? PixboomClient.Refused {
+                    flash(errorText(refused))
+                } else {
+                    flash("Connection error: \(error.localizedDescription)")
+                }
+            }
+        }
+    }
+
+    private func pictureOf(_ clip: Clip) async throws -> Data? {
+        wanted = (clip.name, Date(), nil)
+        try await client.playback("load_clip", ["index": clip.index])
+        // Loaded while another plays, a clip starts by itself; only a paused one needs "play".
+        if let jpeg = try await picture(within: 1.5) { return jpeg }
+        if state?.playback.selectedFile == clip.name && state?.playback.isPlaying == false {
+            try await client.playback("play")
+        }
+        return try await picture(within: 3)
+    }
+
+    private func picture(within seconds: Double) async throws -> Data? {
+        let deadline = Date().addingTimeInterval(seconds)
+        while Date() < deadline {
+            if let jpeg = wanted?.picture { return jpeg }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        return wanted?.picture
+    }
+
+    /// The camera sends nothing while it loads a clip, so the first frame after that silence already
+    /// shows the new one. Without a silence, a frame well after the load is taken to be it.
+    private func offer(_ jpeg: Data, arrived: Date, resumed: Date) {
+        guard let want = wanted, want.picture == nil, state?.playback.selectedFile == want.clip else { return }
+        if resumed > want.loadedAt || arrived.timeIntervalSince(want.loadedAt) > 2.5 { wanted?.picture = jpeg }
+    }
+
+    private func keep(_ jpeg: Data, of clip: String, _ aspect: Double?) {
+        guard let image = FrameRenderer.render(jpeg, aspect: aspect, settings: AssistSettings())?.image,
             let small = image.preparingThumbnail(of: CGSize(width: 320, height: 320 * image.size.height / image.size.width)),
             let data = small.jpegData(compressionQuality: 0.7)
         else { return }
-        try? data.write(to: url)
+        try? data.write(to: Self.thumbnailURL(clip), options: .atomic)
         thumbnailRevision += 1
+    }
+
+    /// The camera serves no thumbnails: one is kept from the first settled frame of each clip played.
+    private func picture(_ jpeg: Data, _ aspect: Double?) {
+        guard maker == nil, let state, state.isPlaybackMode, let clip = state.playback.selectedFile else { return }
+        if watched?.clip != clip { watched = (clip, Date()) }
+        // The wait keeps a late frame of the previous clip out.
+        guard Date().timeIntervalSince(watched!.since) > 0.7 else { return }
+        if !Self.hasThumbnail(clip) { keep(jpeg, of: clip, aspect) }
     }
 
     // MARK: takes
@@ -181,6 +362,23 @@ final class CineModel: ObservableObject {
                 take = Take(started: Date(), captureFps: fps, partial: before?.isRecording != false)
             }
         case false?: if running { take?.ended = Date() }
+        }
+    }
+
+    // MARK: updates
+
+    /// An app installed by hand cannot replace itself on iOS, so this only says there is a newer one.
+    func checkForUpdate() {
+        updateStatus = "Checking…"
+        Task {
+            guard let version = await Release.latestVersion() else {
+                updateStatus = "GitHub not reachable"
+                return
+            }
+            let mine = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+            updateAvailable = mine.compare(version, options: .numeric) == .orderedAscending
+            updateStatus = updateAvailable ? "\(version) is available" : "Up to date"
+            if updateAvailable { flash("Version \(version) is available, see Settings") }
         }
     }
 
@@ -211,11 +409,12 @@ final class CineModel: ObservableObject {
 
     func setMode(playback: Bool) {
         if state?.isPlaybackMode == playback { return }
-        command { try await self.client.setMode(playback: playback) }
+        stopThumbnails { self.command { try await self.client.setMode(playback: playback) } }
     }
 
     /// Loads a clip and plays it: the camera draws no picture for a clip loaded while paused.
     func openClip(_ clip: Clip) {
+        if maker != nil { return stopThumbnails { self.openClip(clip) } }
         openedClip = clip.name
         command {
             try await self.client.playback("load_clip", ["index": clip.index])

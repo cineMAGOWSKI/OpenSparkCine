@@ -48,8 +48,12 @@ struct MediaScreen: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("\(shown.count) clips").font(MonitorTheme.font(12, weight: .medium))
-                        .foregroundStyle(MonitorTheme.muted)
+                    HStack(spacing: 12) {
+                        Text("\(shown.count) clips").font(MonitorTheme.font(12, weight: .medium))
+                            .foregroundStyle(MonitorTheme.muted)
+                        Spacer()
+                        thumbnailControl
+                    }
                     ScrollView {
                         LazyVGrid(columns: [GridItem(.adaptive(minimum: 240), spacing: 10)], spacing: 10) {
                             ForEach(shown) { card($0) }
@@ -59,6 +63,29 @@ struct MediaScreen: View {
             }
         }
         .ignoresSafeArea()
+        // Looks again every so often: the camera may be busy now, and the list can grow.
+        .task(id: model.autoThumbnails) {
+            while model.autoThumbnails && !Task.isCancelled {
+                model.autoMakeThumbnails()
+                try? await Task.sleep(for: .milliseconds(1500))
+            }
+        }
+    }
+
+    /// The camera sends no thumbnails: this plays the clips that lack one, or stops doing so.
+    @ViewBuilder private var thumbnailControl: some View {
+        if let run = model.thumbnailRun {
+            Text("Thumbnails \(run.done + 1) of \(run.total)").font(MonitorTheme.font(12, weight: .medium))
+                .foregroundStyle(MonitorTheme.muted)
+            MonitorSettingsActionPill(title: "Stop") { model.stopThumbnails() }
+        } else {
+            // Read again when one has been stored or the cache cleared.
+            let _ = model.thumbnailRevision
+            let missing = model.missingThumbnails().count
+            if missing > 0 {
+                MonitorSettingsActionPill(title: "Make \(missing) thumbnails") { model.makeThumbnails() }
+            }
+        }
     }
 
     private func card(_ clip: Clip) -> some View {
